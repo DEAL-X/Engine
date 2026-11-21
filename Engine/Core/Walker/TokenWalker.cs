@@ -93,7 +93,7 @@ namespace MiMFa.Engine.Walker
 
         public TokenWalker MoveToProcedure(int count = 1)
         {
-            return (TokenWalker)MoveTo(t => t.IsProcedure(), count);
+            return (TokenWalker)Move(t => t.IsProcedure(), count);
         }
 
         public Token Walk(params TokenType[] ofTypes)
@@ -110,7 +110,7 @@ namespace MiMFa.Engine.Walker
 
         public Token WalkProcedure()
         {
-            return WalkTo(t => t.IsProcedure());
+            return Walk(t => t.IsProcedure());
         }
     }
 }

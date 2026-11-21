@@ -86,9 +86,9 @@ namespace MiMFa.Engine.Walker
             return this;
         }
 
-        public NodeWalker MoveToProcedure(int count = 1)
+        public NodeWalker MoveProcedure(int count = 1)
         {
-            return (NodeWalker)MoveTo(t => t.IsProcedure(), count);
+            return (NodeWalker)Move(t => t.IsProcedure(), count);
         }
 
         public Node Walk(params NodeType[] ofTypes)
@@ -105,7 +105,7 @@ namespace MiMFa.Engine.Walker
 
         public Node WalkProcedure()
         {
-            return WalkTo(t => t.IsProcedure());
+            return Walk(t => t.IsProcedure());
         }
     }
 }

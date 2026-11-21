@@ -60,7 +60,7 @@ namespace MiMFa.Engine.Walker
             return Content[Index++];
         }
 
-        public T WalkTo(Func<T, bool> aggregator)
+        public T Walk(Func<T, bool> aggregator)
         {
             T p = null;
             while (!aggregator(p = Walk()) && IsRunning) ;
@@ -73,12 +73,12 @@ namespace MiMFa.Engine.Walker
             return this;
         }
 
-        public IWalker<T> MoveTo(Func<T, bool> aggregator, int count = 1)
+        public IWalker<T> Move(Func<T, bool> aggregator, int count = 1)
         {
             while (count > 0)
                 if (IsEnded || aggregator(Walk())) count--;
             while (count < 0)
-                if (!IsRunning || --Index < 0 || aggregator(Current)) count++;
+                if (--Index < 0 || aggregator(Current)) count++;
             return this;
         }
 
