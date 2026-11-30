@@ -7,15 +7,13 @@ namespace MiMFa.Engine.Put
         public string Content { 
             get
             {
-                if (!string.IsNullOrWhiteSpace(Source))
+                if (string.IsNullOrWhiteSpace(_Content) && !string.IsNullOrWhiteSpace(Source))
                     return System.IO.File.ReadAllText(Source);
                 return _Content;
             }
             set
             {
-                if (!string.IsNullOrWhiteSpace(Source))
-                    System.IO.File.WriteAllText(Source, value);
-                else _Content = value;
+                _Content = value;
             }
         }
         private string _Content;

@@ -8,7 +8,7 @@ namespace MiMFa.Core.Resources
 {
     public abstract class ResourceBase : IResourceProvider
     {
-        public string DefaultName { get; set; } = "default";
+        public string DefaultName { get; set; } = ".";
         public string DirectorySeparator => Path.DirectorySeparatorChar+"";
         public string CurrentDirectory { get; set; }
         public string TempDirectory { get; set; }
@@ -17,7 +17,7 @@ namespace MiMFa.Core.Resources
         {
             CurrentDirectory = currentDirectory ?? Directory.GetCurrentDirectory();// Path.GetFullPath(".\\");
             CurrentDirectory = CurrentDirectory.TrimEnd('/', '\\') + Path.DirectorySeparatorChar;
-            TempDirectory = CurrentDirectory + "Temporary" + Path.DirectorySeparatorChar;
+            TempDirectory = CurrentDirectory + "temporary" + Path.DirectorySeparatorChar;
         }
 
         public virtual bool IsAbsolute(string path) => Path.IsPathRooted(path);
