@@ -60,6 +60,7 @@ namespace MiMFa.Engine
             else if (value is string)
                 if (
                     !string.IsNullOrWhiteSpace((string)value) &&
+                    Regex.IsMatch((string)value, @"(\/)|(\.((d?js)|deal)$)") &&
                     !Path.GetInvalidPathChars().Any(v=>((string)value).Contains(v)) &&
                     Resource.Exists((string)value)
                 )
@@ -69,13 +70,13 @@ namespace MiMFa.Engine
         }
 
         public virtual Output Compile(object value = null) => Compile(CreateInput(value));
-        public virtual Output Compile(string content, string source) => Compile(new Input(content, source));
-        public virtual Output Compile(Input input)
+        public virtual Output Compile(Input input) => Compile(input.Content, input.Source);
+        public virtual Output Compile(string content, string source)
         {
             string root = Resource.CurrentDirectory;
             bool isfirst = Input == null;
-            Input = input;
-            object data = input.Content;
+            Input = new Input(content, source);
+            object data = Input.Content;
             Output = new Output(null, Input.Source);
             string sn = null;
             if (isfirst) OnLogged("Compiling is Started", LogStatus.Subject);
@@ -122,7 +123,7 @@ namespace MiMFa.Engine
         public virtual IEnumerable<object> Execute(params KeyValuePair<string, string>[] pathScripts)
         {
             foreach (var item in pathScripts)
-                yield return Execute(item.Key, item.Value);
+                yield return Execute(item.Value, item.Key);
         }
         public virtual object Execute(string content, string source)
         {
@@ -133,6 +134,7 @@ namespace MiMFa.Engine
             {
                 Resource.CurrentDirectory = Path.GetDirectoryName(source).TrimEnd('/', '\\') + Path.DirectorySeparatorChar;
                 OnLogged("Source: " + source, LogStatus.Info);
+                if(string.IsNullOrEmpty(content)) content = File.ReadAllText(source);
             }
             try
             {

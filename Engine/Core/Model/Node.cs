@@ -69,7 +69,7 @@ namespace MiMFa.Engine.Model
         public Node Update(string value, TokenType? tokenType = null, NodeType? nodeType = null, params Node[] children)
         {
             Token.Update(tokenType, value);
-            return Update(Token, nodeType, children: children);
+            return Update(Token, nodeType, children: children.Length > 0? children : null);
         }
         public Node Update(int location, NodeType? nodeType = null, AccessType? accessType = null, IEnumerable<Node> children = null, Node parent = null) => Update(Token, nodeType, accessType, location, children, parent);
         public Node Update(Token token, NodeType? type = null, AccessType? accessType = null, int? location = null, IEnumerable<Node> children = null, Node parent = null)
