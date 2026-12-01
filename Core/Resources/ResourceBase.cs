@@ -9,6 +9,8 @@ namespace MiMFa.Core.Resources
     public abstract class ResourceBase : IResourceProvider
     {
         public string DefaultName { get; set; } = ".";
+        public string DefaultExtension { get; set; } = ".deal";
+        public string DefaultFullName => DefaultName + DefaultExtension;
         public string DirectorySeparator => Path.DirectorySeparatorChar+"";
         public string CurrentDirectory { get; set; }
         public string TempDirectory { get; set; }
