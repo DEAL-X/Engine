@@ -139,9 +139,11 @@ namespace MiMFa.Engine
             try
             {
                 var res = ExecuteStage.Transform(content, this);
+                //var res = ExecuteStage.Transform($"(async function(){{\n{content}\n}})();", this);
                 if (isfirst) OnLogged($"Code executed successfully! ✔️ ", LogStatus.Success);
                 else OnLogged($" ✔️ ", null);
                 return res;
+                //return ((System.Threading.Tasks.Task<object>)res).GetAwaiter().GetResult();
             }
             catch (Exception e)
             {
