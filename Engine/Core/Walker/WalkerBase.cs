@@ -13,7 +13,9 @@ namespace MiMFa.Engine.Walker
         public int Index { get; set; }
         public int Length => Content.Length;
 
+        public T Before => Peek(-1);
         public T Current => Peek(0);
+        public T After => Peek(1);
 
         public bool IsRunning => Index >= 0 && Index < Content.Length;
         public bool IsEnded => Index >= Content.Length;
