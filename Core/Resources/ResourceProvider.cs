@@ -79,9 +79,6 @@ namespace MiMFa.Core.Resources
             if (!File.Exists(p)) return null;
             return File.ReadAllBytes(p);
         }
-        public override void SetFileContents<T>(string path, T[] content)
-            => base.SetFileContents(path, content);
-
         public override void SetFileContents(string path, byte[] content = null)
         {
             path = Normalize(path);
@@ -89,7 +86,6 @@ namespace MiMFa.Core.Resources
             if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir)) Directory.CreateDirectory(dir);
             File.WriteAllBytes(path, content ?? new byte[0]);
         }
-
         public override string GetFileText(string path, Encoding encoding = null)
         {
             var p = Normalize(path);
