@@ -82,6 +82,10 @@ namespace MiMFa.Engine
                     return null;
             }
 
+            // Input.Source is a source locator, not a user-facing address. On POSIX,
+            // preserve native absolute source paths here while Normalize("/x") remains
+            // application-root-relative for address arguments.
+            if (Path.IsPathRooted(source)) return Path.GetFullPath(source);
             return Resource?.Normalize(source);
         }
 

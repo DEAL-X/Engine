@@ -90,7 +90,12 @@ namespace MiMFa.Core.Resources
 
             var hasDirectorySuffix = basePath.EndsWith("/", StringComparison.Ordinal) ||
                                      basePath.EndsWith("\\", StringComparison.Ordinal);
-            var candidate = Normalize(basePath);
+            // basePath is a source/directory locator, so a native POSIX absolute path
+            // remains absolute here even though a leading slash in the address argument
+            // itself is reserved for application-root resolution.
+            var candidate = Path.IsPathRooted(basePath)
+                ? Path.GetFullPath(basePath)
+                : Normalize(basePath);
             if (hasDirectorySuffix || Directory.Exists(candidate))
                 return EnsureTrailingSeparator(candidate);
 
