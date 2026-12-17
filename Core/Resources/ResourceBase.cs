@@ -66,6 +66,12 @@ namespace MiMFa.Core.Resources
             // A single leading separator means application-root-relative, not volume-rooted.
             if (IsApplicationRootRelative(normalizedPath))
             {
+                // On POSIX, a path already emitted by this resolver may itself begin with
+                // '/'. Preserve it when it is inside one of our known working roots so
+                // repeated normalization remains idempotent.
+                if (Path.DirectorySeparatorChar == '/' && IsKnownNativePath(normalizedPath))
+                    return Path.GetFullPath(normalizedPath);
+
                 var relative = normalizedPath.TrimStart(Path.DirectorySeparatorChar);
                 return Path.GetFullPath(Path.Combine(ApplicationRootDirectory, relative));
             }
@@ -79,6 +85,28 @@ namespace MiMFa.Core.Resources
             // Ordinary relative addresses deliberately use the process working directory.
             // This avoids silently changing their meaning while another source file is active.
             return Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), normalizedPath));
+        }
+
+        private bool IsKnownNativePath(string path)
+        {
+            return IsWithinDirectory(path, ApplicationRootDirectory) ||
+                   IsWithinDirectory(path, CurrentDirectory) ||
+                   IsWithinDirectory(path, Directory.GetCurrentDirectory());
+        }
+
+        private static bool IsWithinDirectory(string path, string directory)
+        {
+            if (string.IsNullOrWhiteSpace(directory)) return false;
+            var fullPath = Path.GetFullPath(path);
+            var fullDirectory = Path.GetFullPath(directory);
+            if (string.Equals(fullPath.TrimEnd(Path.DirectorySeparatorChar),
+                              fullDirectory.TrimEnd(Path.DirectorySeparatorChar),
+                              Path.DirectorySeparatorChar == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+                return true;
+            if (!fullDirectory.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal))
+                fullDirectory += Path.DirectorySeparatorChar;
+            return fullPath.StartsWith(fullDirectory,
+                Path.DirectorySeparatorChar == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
         }
 
         private string ResolveBaseDirectory(string basePath)
