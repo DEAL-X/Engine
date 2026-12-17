@@ -71,43 +71,72 @@ namespace MiMFa.Engine
 
         public virtual Output Compile(object value = null) => Compile(CreateInput(value));
         public virtual Output Compile(Input input) => Compile(input.Content, input.Source);
+        private string ResolveLocalSourcePath(string source)
+        {
+            if (string.IsNullOrWhiteSpace(source)) return null;
+
+            if (Uri.TryCreate(source, UriKind.Absolute, out var address))
+            {
+                if (address.IsFile) return Path.GetFullPath(address.LocalPath);
+                if (!string.IsNullOrEmpty(address.Scheme) && address.Scheme.Length > 1)
+                    return null;
+            }
+
+            return Resource?.Normalize(source);
+        }
+
+        private void SetSourceDirectory(string source)
+        {
+            var localSource = ResolveLocalSourcePath(source);
+            if (string.IsNullOrWhiteSpace(localSource)) return;
+
+            var directory = Path.GetDirectoryName(localSource);
+            if (!string.IsNullOrWhiteSpace(directory))
+                Resource.CurrentDirectory = Path.GetFullPath(directory) + Path.DirectorySeparatorChar;
+        }
+
         public virtual Output Compile(string content, string source)
         {
-            string root = Resource.CurrentDirectory;
+            string previousDirectory = Resource.CurrentDirectory;
+            bool hasSource = !string.IsNullOrWhiteSpace(source);
             bool isfirst = Input == null;
             Input = new Input(content, source);
+            if (hasSource) SetSourceDirectory(source);
+
             object data = Input.Content;
             Output = new Output(null, Input.Source);
-            string sn = null;
+            string stageName = null;
             if (isfirst) OnLogged("Compiling is Started", LogStatus.Subject);
-            else if(!string.IsNullOrWhiteSpace(Input.Source)) Resource.CurrentDirectory = Path.GetDirectoryName(Input.Source).TrimEnd('/', '\\') + Path.DirectorySeparatorChar;
             try
             {
-                if (!string.IsNullOrWhiteSpace(Input.Source)) OnLogged($"Compiling the {Input.Source.Replace(Resource.CurrentDirectory, "."+Path.DirectorySeparatorChar)}", LogStatus.Message);
+                if (hasSource)
+                    OnLogged($"Compiling the {Input.Source.Replace(Resource.CurrentDirectory, "." + Path.DirectorySeparatorChar)}", LogStatus.Message);
+
                 foreach (var stage in CompileStages)
                 {
-                    sn = stage.GetType().Name;
-                    if (isfirst) OnLogged($"{sn} stage is checking...", LogStatus.Info);
+                    stageName = stage.GetType().Name;
+                    if (isfirst) OnLogged($"{stageName} stage is checking...", LogStatus.Info);
                     data = stage.Transform(data, this);
-                    if (isfirst) OnLogged($"{sn} stage tasks completed. ✔️ ", LogStatus.Info);
+                    if (isfirst) OnLogged($"{stageName} stage tasks completed. ✔️ ", LogStatus.Info);
                     else OnLogged(" .", null);
                 }
+
                 Output.Content = (data ?? string.Empty).ToString();
-                if (isfirst) OnLogged($"Script compiled successfully! ✔️ ", LogStatus.Success);
+                if (isfirst) OnLogged("Script compiled successfully! ✔️ ", LogStatus.Success);
                 else OnLogged(" ✔️ ", null);
                 return Output;
             }
-            catch (Exception e)
+            catch (Exception error)
             {
-                if (isfirst) OnLogged($"{sn} stage is not completed! ❌ ", LogStatus.Error);
-                else OnLogged($" ❌ ", null);
-                OnLogged(e.Message, LogStatus.Error);
-                return Output.Error(e);
+                if (isfirst) OnLogged($"{stageName} stage is not completed! ❌ ", LogStatus.Error);
+                else OnLogged(" ❌ ", null);
+                OnLogged(error.Message, LogStatus.Error);
+                return Output.Error(error);
             }
             finally
             {
+                if (hasSource) Resource.CurrentDirectory = previousDirectory;
                 if (isfirst) OnLogged("Compiling is Ended", LogStatus.Subject);
-                else Resource.CurrentDirectory = root;
             }
         }
 
@@ -158,6 +187,129 @@ namespace MiMFa.Engine
             {
                 if (isfirst) OnLogged("Executing is Ended", LogStatus.Subject);
                 else Resource.CurrentDirectory = root;
+            }
+        }
+
+        public virtual float Compare(object value1 = null, object value2 = null, string pattern = @"\w+|\W+", RegexOptions options = RegexOptions.None) => Compare(CreateInput(value1), CreateInput(value2), pattern, options);
+        public virtual float Compare(Input value1 = null, Input value2 = null, string pattern = @"\w+|\W+", RegexOptions options = RegexOptions.None)
+        {
+            var m = new List<string>();
+            foreach (var item in Regex.Matches(value1.Content, pattern, options))
+                m.Add(item + "");
+            value1.Content = string.Join("", m);
+            m.Clear();
+            foreach (var item in Regex.Matches(value2.Content, pattern, options))
+                m.Add(item + "");
+            value2.Content = string.Join("", m);
+            m.Clear();
+            if (value1.Content.Length == 0 || value2.Content.Length == 0) return value1.Content == value2.Content ? 1 : 0;
+            if (value1.Content.Length > value2.Content.Length)
+                return Compare(value2.Content.ToCharArray(), value1.Content.ToCharArray()).Average();
+            else
+                return Compare(value1.Content.ToCharArray(), value2.Content.ToCharArray()).Average();
+        }
+        public virtual IEnumerable<float> Compare<T>(T[] part, T[] whole) where T : IComparable
+        {
+            float m = 1F - 1F * (whole.Length - part.Length) / whole.Length;
+            for (int i = 0; i < part.Length; i++)
+                for (int j = i; j < whole.Length; j++)
+                    if (part[i].Equals(whole[j]))
+                    {
+                        yield return m;
+                        break;
+                    }
+                    else
+                    {
+                        float f = 0F;
+                        for (int k = j + 1; k < whole.Length; k++)
+                            if (part[i].Equals(whole[k]))
+                            {
+                                f = m - (m * (k - j) / (whole.Length - j));
+                                break;
+                            }
+                        yield return f;
+                    }
+        }
+
+        public virtual bool UseDependency(Input input, bool force = false)
+        {
+            if (!force && HasDependency(input.Source)) return false;
+            Input inp = Input;
+            Output oup = Output;
+            int ec = Output.Errors.Count;
+            Dependencies.Add(input.Source?.ToLower());
+            int ind = Dependencies.Count - 1;
+            var o = Execute(input);
+            Input = inp;
+            Output = oup;
+            if (o == null && Output.Errors.Count > ec)
+            {
+                Dependencies.RemoveRange(ind, Dependencies.Count - ind);
+                return false;
+            }
+            OnUsedDependency(input.Source, o);
+            return true;
+        }
+        public virtual bool HasDependency(string source)
+        {
+            return Dependencies.Contains(source?.ToLower());
+        }
+
+        public void OnUsedDependency(string source, object value = null)
+        {
+            if (UsedDependency != null) UsedDependency(this, new DependencyEventArgs(source, value));
+        }
+        public void OnLogged(string message = "", LogStatus? status = LogStatus.Info, DateTime? time = null)
+        {
+            var log = new LogEventArgs(message, status, time);
+            if (log.Status.HasValue)
+            {
+                Logs.Add(log);
+                if (Logs.Count > LogsCapacity) Logs.RemoveAt(0);
+            }
+            if (Logged != null) Logged(this, log);
+        }
+
+    }
+}
+        public virtual object Execute(string content, string source)
+        {
+            string previousDirectory = Resource.CurrentDirectory;
+            bool isfirst = string.IsNullOrWhiteSpace(source);
+            if (!isfirst)
+            {
+                SetSourceDirectory(source);
+                OnLogged("Source: " + source, LogStatus.Info);
+            }
+
+            try
+            {
+                if (!isfirst && string.IsNullOrEmpty(content))
+                {
+                    var localSource = ResolveLocalSourcePath(source);
+                    if (string.IsNullOrWhiteSpace(localSource))
+                        throw new NotSupportedException("Executing a remote source address requires its content to be supplied.");
+                    content = File.ReadAllText(localSource);
+                }
+
+                var result = ExecuteStage.Transform(content, this);
+                if (isfirst) OnLogged("Code executed successfully! ✔️ ", LogStatus.Success);
+                else OnLogged(" ✔️ ", null);
+                return result;
+            }
+            catch (Exception error)
+            {
+                OnLogged($"Could not execute the {(isfirst ? "scripts" : "\"" + source + "\" file")}! ❌ ", LogStatus.Error);
+                var details = error.GetType().GetProperty("ErrorDetails");
+                if (details != null) OnLogged((string)details.GetValue(error), LogStatus.Error);
+                else OnLogged(error.Message, LogStatus.Error);
+                Output?.Error(error);
+                return null;
+            }
+            finally
+            {
+                if (!isfirst) Resource.CurrentDirectory = previousDirectory;
+                if (isfirst) OnLogged("Executing is Ended", LogStatus.Subject);
             }
         }
 

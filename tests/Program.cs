@@ -1,0 +1,60 @@
+using MiMFa.Core.Resources;
+
+internal static class Program
+{
+    private static int Main()
+    {
+        var originalDirectory = Directory.GetCurrentDirectory();
+        var sandbox = Path.Combine(Path.GetTempPath(), "deal-resource-path-tests-" + Guid.NewGuid().ToString("N"));
+        var appRoot = Path.Combine(sandbox, "application");
+        var processDirectory = Path.Combine(sandbox, "process");
+        var sourceDirectory = Path.Combine(appRoot, "scripts", "nested");
+        Directory.CreateDirectory(sourceDirectory);
+        Directory.CreateDirectory(processDirectory);
+
+        try
+        {
+            Directory.SetCurrentDirectory(processDirectory);
+            var sourceFile = Path.Combine(sourceDirectory, "main.djs");
+            File.WriteAllText(sourceFile, "// test source");
+
+            var resource = new ResourceProvider
+            {
+                ApplicationRootDirectory = appRoot,
+                CurrentDirectory = sourceDirectory + Path.DirectorySeparatorChar
+            };
+
+            AssertEqual(Path.Combine(appRoot, "lib", "file"), resource.Normalize("/lib/file"), "single-slash application-root-relative");
+            AssertEqual(Path.Combine(processDirectory, "lib", "file"), resource.Normalize("lib/file"), "plain process-working-directory-relative");
+            AssertEqual(Path.Combine(sourceDirectory, "lib", "file"), resource.Normalize("./lib/file"), "dot-relative without explicit base");
+            AssertEqual(Path.Combine(appRoot, "scripts", "lib", "file"), resource.Normalize("../lib/file"), "parent-relative without explicit base");
+            AssertEqual(Path.Combine(sourceDirectory, "lib", "file"), resource.Normalize("./lib/file", sourceFile), "dot-relative to source file");
+            AssertEqual(Path.Combine(appRoot, "scripts", "lib", "file"), resource.Normalize("../lib/file", sourceFile), "parent-relative to source file");
+            AssertEqual(Path.Combine(appRoot, "scripts", "shared", "config.json"), resource.Normalize("./shared/config.json", Path.Combine(appRoot, "scripts", "main.djs")), "basePath source-file parent resolution");
+
+            Console.WriteLine("Resource path regression tests: PASS");
+            return 0;
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine(error);
+            return 1;
+        }
+        finally
+        {
+            Directory.SetCurrentDirectory(originalDirectory);
+            try { Directory.Delete(sandbox, true); } catch { }
+        }
+    }
+
+    private static void AssertEqual(string expected, string actual, string scenario)
+    {
+        expected = Path.GetFullPath(expected);
+        actual = Path.GetFullPath(actual);
+        if (!string.Equals(expected, actual, OperatingSystem.IsWindows()
+            ? StringComparison.OrdinalIgnoreCase
+            : StringComparison.Ordinal))
+            throw new InvalidOperationException($"{scenario} failed. Expected '{expected}', got '{actual}'.");
+        Console.WriteLine("PASS " + scenario);
+    }
+}

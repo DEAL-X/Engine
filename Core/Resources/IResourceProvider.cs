@@ -8,6 +8,7 @@ namespace MiMFa.Core.Resources
         string DirectorySeparator { get; }
 
         string CurrentDirectory { get; set; }
+        string ApplicationRootDirectory { get; set; }
         string TempDirectory { get; set; }
 
         bool IsAbsolute(string path);

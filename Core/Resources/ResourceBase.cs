@@ -12,34 +12,123 @@ namespace MiMFa.Core.Resources
         public string DefaultExtension { get; set; } = ".deal";
         public string DefaultFullName => DefaultName + DefaultExtension;
         public string DirectorySeparator => Path.DirectorySeparatorChar+"";
+        /// <summary>The directory of the source file currently being compiled or executed.</summary>
         public string CurrentDirectory { get; set; }
+        /// <summary>The stable application root used by addresses beginning with a single slash.</summary>
+        public string ApplicationRootDirectory
+        {
+            get => applicationRootDirectory ?? CurrentDirectory;
+            set => applicationRootDirectory = EnsureTrailingSeparator(
+                string.IsNullOrWhiteSpace(value) ? Directory.GetCurrentDirectory() : value);
+        }
+        private string applicationRootDirectory;
         public string TempDirectory { get; set; }
 
         public ResourceBase(string currentDirectory = null)
         {
-            CurrentDirectory = currentDirectory ?? Directory.GetCurrentDirectory();// Path.GetFullPath(".\\");
-            CurrentDirectory = CurrentDirectory.TrimEnd('/', '\\') + Path.DirectorySeparatorChar;
-            TempDirectory = CurrentDirectory + "temporary" + Path.DirectorySeparatorChar;
+            var initialDirectory = EnsureTrailingSeparator(
+                string.IsNullOrWhiteSpace(currentDirectory) ? Directory.GetCurrentDirectory() : currentDirectory);
+            CurrentDirectory = initialDirectory;
+            applicationRootDirectory = initialDirectory;
+            TempDirectory = Path.Combine(initialDirectory, "temporary") + Path.DirectorySeparatorChar;
         }
 
-        public virtual bool IsAbsolute(string path) => Path.IsPathRooted(path);
+        /// <summary>
+        /// Returns true for fully qualified drive and UNC paths. A single leading slash is
+        /// intentionally reserved for an application-root-relative address.
+        /// </summary>
+        public virtual bool IsAbsolute(string path) =>
+            !string.IsNullOrEmpty(path) && (IsDriveAbsolute(path) || IsUncAbsolute(path));
 
+        /// <summary>
+        /// Resolves local resource addresses using the DEAL path contract:
+        /// /x is application-root-relative; ./x and ../x are source-relative;
+        /// x is process-working-directory-relative; ~/x is user-home-relative.
+        /// </summary>
         public virtual string Normalize(string path, string basePath = null)
         {
             if (string.IsNullOrEmpty(path)) return path;
-            path = path.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
-            if (IsAbsolute(path)) return Path.GetFullPath(path);
-            if (path.StartsWith(Path.DirectorySeparatorChar + "", StringComparison.Ordinal))
-                basePath = Directory.GetDirectoryRoot(CurrentDirectory);
-            else if (path.StartsWith(".", StringComparison.Ordinal))
-                basePath = string.IsNullOrEmpty(basePath) ? CurrentDirectory : basePath;
-            else if (path.StartsWith("~" + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+
+            var normalizedPath = path.Replace('/', Path.DirectorySeparatorChar)
+                                     .Replace('\\', Path.DirectorySeparatorChar);
+
+            // Drive-qualified and UNC paths are absolute. Check these before root-relative
+            // handling so a network share is never mistaken for an application path.
+            if (IsAbsolute(normalizedPath))
+                return Path.GetFullPath(normalizedPath);
+
+            if (IsHomeRelative(normalizedPath))
             {
-                path = path.Substring(2);
-                basePath = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                return Path.GetFullPath(Path.Combine(home, normalizedPath == "~" ? string.Empty : normalizedPath.Substring(2)));
             }
-            else basePath = Directory.GetCurrentDirectory();
-            return Path.GetFullPath(Path.Combine(basePath, path));
+
+            // A single leading separator means application-root-relative, not volume-rooted.
+            if (IsApplicationRootRelative(normalizedPath))
+            {
+                var relative = normalizedPath.TrimStart(Path.DirectorySeparatorChar);
+                return Path.GetFullPath(Path.Combine(ApplicationRootDirectory, relative));
+            }
+
+            if (IsDotRelative(normalizedPath))
+            {
+                var directory = ResolveBaseDirectory(basePath);
+                return Path.GetFullPath(Path.Combine(directory, normalizedPath));
+            }
+
+            // Ordinary relative addresses deliberately use the process working directory.
+            // This avoids silently changing their meaning while another source file is active.
+            return Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), normalizedPath));
+        }
+
+        private string ResolveBaseDirectory(string basePath)
+        {
+            if (string.IsNullOrWhiteSpace(basePath))
+                return EnsureTrailingSeparator(string.IsNullOrWhiteSpace(CurrentDirectory)
+                    ? Directory.GetCurrentDirectory()
+                    : CurrentDirectory);
+
+            var hasDirectorySuffix = basePath.EndsWith("/", StringComparison.Ordinal) ||
+                                     basePath.EndsWith("\\", StringComparison.Ordinal);
+            var candidate = Normalize(basePath);
+            if (hasDirectorySuffix || Directory.Exists(candidate))
+                return EnsureTrailingSeparator(candidate);
+
+            var parent = Path.GetDirectoryName(candidate);
+            return EnsureTrailingSeparator(string.IsNullOrEmpty(parent) ? ApplicationRootDirectory : parent);
+        }
+
+        private static bool IsDriveAbsolute(string path) =>
+            path.Length >= 3 && char.IsLetter(path[0]) && path[1] == ':' &&
+            (path[2] == '/' || path[2] == '\\');
+
+        private static bool IsUncAbsolute(string path) =>
+            path.Length >= 3 &&
+            (path[0] == '/' || path[0] == '\\') &&
+            (path[1] == '/' || path[1] == '\\');
+
+        private static bool IsHomeRelative(string path) =>
+            path == "~" || path.StartsWith("~/", StringComparison.Ordinal) ||
+            path.StartsWith("~\\", StringComparison.Ordinal);
+
+        private static bool IsApplicationRootRelative(string path) =>
+            path.Length > 0 && (path[0] == '/' || path[0] == '\\') &&
+            (path.Length == 1 || (path[1] != '/' && path[1] != '\\'));
+
+        private static bool IsDotRelative(string path) =>
+            path == "." || path == ".." ||
+            path.StartsWith("./", StringComparison.Ordinal) ||
+            path.StartsWith(".\\", StringComparison.Ordinal) ||
+            path.StartsWith("../", StringComparison.Ordinal) ||
+            path.StartsWith("..\\", StringComparison.Ordinal);
+
+        private static string EnsureTrailingSeparator(string path)
+        {
+            var fullPath = Path.GetFullPath(path);
+            return fullPath.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal) ||
+                   fullPath.EndsWith(Path.AltDirectorySeparatorChar.ToString(), StringComparison.Ordinal)
+                ? fullPath
+                : fullPath + Path.DirectorySeparatorChar;
         }
 
         public string Combine(params string[] paths) => Path.Combine(paths ?? Array.Empty<string>());
