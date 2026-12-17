@@ -85,7 +85,7 @@ namespace MiMFa.Engine.Model
 
         public Node Clone(Token token = null, NodeType? type = null, AccessType? accessType = null, int? location = null, IEnumerable<Node> children = null, Node parent = null)
         {
-            return new Node(token ?? Token, type?? Type, accessType??AccessType, location??Location, (children?? Children).Select(c => c.Clone()).ToList(), parent ?? Parent);
+            return new Node((token ?? Token).Clone(), type?? Type, accessType??AccessType, location??Location, (children?? Children).Select(c => c.Clone()).ToList(), parent ?? Parent);
         }
 
         public bool Is(params NodeType[] nodeTypes)
@@ -153,23 +153,20 @@ namespace MiMFa.Engine.Model
         }
         public Node TrimStart(Func<Node, bool> selector)
         {
-            while (children.Count > 0)
+            if (selector(this)) Update("");
+            if (Token.IsEmpty())
             {
-                if (selector(children[0]))
+                while (children.Count > 0)
                 {
-                    children[0].Parent = null;
-                    children.RemoveAt(0);
+                    if (children[0].TrimStart(selector).IsEmpty())
+                    {
+                        children[0].Parent = null;
+                        children.RemoveAt(0);
+                    }
+                    else break;
                 }
-                else
-                {
-                    children[0].TrimStart(selector);
-                    if(Count == 1 && Token.IsEmpty())
-                        return children[0];
-                    return this;
-                }
+                if (Count == 1) return children[0];
             }
-            if (Count == 1 && Token.IsEmpty())
-                return children[0];
             return this;
         }
         public Node TrimEnd(Func<Node, bool> selector)
@@ -177,19 +174,14 @@ namespace MiMFa.Engine.Model
             while (children.Count > 0)
             {
                 var l = children.Count - 1;
-                if (selector(children[l]))
+                if (children[l].TrimEnd(selector).IsEmpty())
                 {
                     children[l].Parent = null;
                     children.RemoveAt(l);
                 }
-                else
-                {
-                    children[l].TrimEnd(selector);
-                    if (Count == 1 && Token.IsEmpty())
-                        return children[0];
-                    return this;
-                }
+                else break;
             }
+            if (Count <= 0 && selector(this)) Update("");
             if (Count == 1 && Token.IsEmpty())
                 return children[0];
             return this;
