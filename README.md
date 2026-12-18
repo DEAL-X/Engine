@@ -16,9 +16,9 @@ The shared .NET resource layer used by DEAL and DEAL-JS. It provides local resou
 | `C:\\lib\\file` | Absolute drive-qualified local path |
 | `\\\\server\\share\\file` | Absolute UNC path |
 
-A `basePath` passed to `Normalize` may be a source-file path or a directory. Existing directories and paths ending in a directory separator are treated as directories; other local paths are treated as files and their parent directory is used.
+A `basePath` passed to `Normalize` is the explicit resolution context: supply the calling source-file path (or a directory ending in a separator) for local `./` and `../` addresses. Existing directories are treated as directories; other local paths are treated as source files and their parent directory is used. DEAL-JS supplies the current source identity when resolving nested `USE` statements.
 
-A single leading slash is deliberately an application-root marker, not an operating-system volume-root marker. Use a drive-qualified path or a `file://` URI when an absolute filesystem address is required on platforms where those forms are available. UNC paths keep their normal meaning.
+A single leading slash is deliberately an application-root marker, not an operating-system volume-root marker. On POSIX systems, use a `file:///...` URI when an absolute filesystem path must be distinguished from an application-root address. Drive-qualified paths and UNC paths keep their normal meanings.
 
 `CurrentDirectory` is the active source-directory context. Hosts may set `ApplicationRootDirectory` once to the project/application root; the Engine updates `CurrentDirectory` temporarily while compiling or executing a source file and restores it afterwards.
 
@@ -41,3 +41,16 @@ dotnet run --project tests/ResourcePathRegressionTests.csproj
 ```
 
 The tests cover application-root, process-working-directory, source-file-relative, parent-directory-relative, and explicit-base resolution.
+
+
+## Cross-provider and remote URL resolution
+
+The Engine owns local filesystem semantics. DEAL-JS's `UniversalResourceProvider` applies the same local rules and resolves HTTP(S) references with .NET `Uri` semantics:
+
+- With an HTTP(S) base URL, `/assets/core.js` resolves from the remote origin root.
+- With an HTTP(S) base URL, `./modules/core.js` and `../shared/core.js` resolve relative to the current remote resource.
+- `//cdn.example.com/core.js` inherits the base URL's scheme.
+- Absolute HTTP(S) URLs remain absolute; query strings, fragments, and escaped path segments are preserved.
+- A plain path such as `deal/core` remains local and process-working-directory-relative, even when a remote source is active.
+
+The local and remote meanings of a leading slash are therefore selected by the base context: application root for local resources, remote origin root for a remote URL base. See [Resource Address Resolution](docs/RESOURCE-ADDRESS-RESOLUTION.md) for the full contract, examples, migration guidance, and test matrix.
