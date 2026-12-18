@@ -101,7 +101,7 @@ Do not add a leading slash mechanically. Classify each import by intent first. N
 
 ## Compatibility and security
 
-The contract does not impose a sandbox that rejects legitimate `../` traversal. Hosts that need isolation must enforce an explicit resource-access policy at the provider or deployment boundary. Resolution errors should remain visible; callers must not silently reinterpret malformed addresses as another address type.
+The contract does not impose a sandbox that rejects legitimate `../` traversal. Hosts that need isolation must enforce an explicit resource-access policy at the provider or deployment boundary. Resolution errors should remain visible; callers must not silently reinterpret malformed addresses as another address type. Malformed explicit `file:`, `http:`, or `https:` URIs raise `UriFormatException`; unsupported explicit URI schemes raise `NotSupportedException`.
 
 ## Regression tests
 
