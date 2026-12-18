@@ -61,8 +61,18 @@ namespace MiMFa.Core.Resources
             var normalizedPath = path.Replace('/', Path.DirectorySeparatorChar)
                                      .Replace('\\', Path.DirectorySeparatorChar);
 
-            // Drive-qualified and UNC paths are absolute. Check these before root-relative
-            // handling so a network share is never mistaken for an application path.
+            // Windows drive and backslash-UNC addresses remain Windows addresses even
+            // when inspected on a POSIX host. Do not let POSIX Path.GetFullPath prepend
+            // the process directory to a foreign-platform absolute path.
+            if (IsDriveAbsolute(path) || IsWindowsUncAbsolute(path))
+            {
+                var windowsPath = path.Replace('/', '\\');
+                return Path.DirectorySeparatorChar == '\\'
+                    ? Path.GetFullPath(windowsPath)
+                    : windowsPath;
+            }
+
+            // Other absolute local forms are normalized with the current platform APIs.
             if (IsAbsolute(normalizedPath))
                 return Path.GetFullPath(normalizedPath);
 
@@ -148,6 +158,9 @@ namespace MiMFa.Core.Resources
             path.Length >= 3 &&
             (path[0] == '/' || path[0] == '\\') &&
             (path[1] == '/' || path[1] == '\\');
+
+        private static bool IsWindowsUncAbsolute(string path) =>
+            path.Length >= 3 && path[0] == '\\' && path[1] == '\\';
 
         private static bool IsHomeRelative(string path) =>
             path == "~" || path.StartsWith("~/", StringComparison.Ordinal) ||
