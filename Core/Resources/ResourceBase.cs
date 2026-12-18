@@ -54,9 +54,12 @@ namespace MiMFa.Core.Resources
 
             // File URIs are an explicit, unambiguous representation for absolute local
             // paths (particularly POSIX paths, where a leading slash is reserved by DEAL).
-            if (path.StartsWith("file:", StringComparison.OrdinalIgnoreCase) &&
-                Uri.TryCreate(path, UriKind.Absolute, out var fileUri) && fileUri.IsFile)
+            if (path.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!Uri.TryCreate(path, UriKind.Absolute, out var fileUri) || !fileUri.IsFile)
+                    throw new UriFormatException($"Invalid local file URI: {path}");
                 return Path.GetFullPath(fileUri.LocalPath);
+            }
 
             var normalizedPath = path.Replace('/', Path.DirectorySeparatorChar)
                                      .Replace('\\', Path.DirectorySeparatorChar);
