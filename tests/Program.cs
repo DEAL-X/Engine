@@ -46,6 +46,11 @@ internal static class Program
                 throw new InvalidOperationException("An explicit file URI must be recognized as absolute.");
             AssertEqual(Path.GetFullPath(sourceFile), resource.Normalize(sourceFileUri),
                 "explicit file URI remains an absolute local path");
+            bool invalidFileUriRejected = false;
+            try { resource.Normalize("file://[invalid"); }
+            catch (UriFormatException) { invalidFileUriRejected = true; }
+            if (!invalidFileUriRejected)
+                throw new InvalidOperationException("Malformed file URIs must be rejected explicitly.");
             Directory.SetCurrentDirectory(appRoot);
             AssertEqual(Path.Combine(sourceDirectory, "lib", "file"),
                 resource.Normalize("./lib/file", sourceFile), "source-relative path is independent of working-directory changes");
