@@ -33,6 +33,8 @@ internal static class Program
             AssertEqual(Path.Combine(appRoot, "scripts", "shared", "config.json"), resource.Normalize("./shared/config.json", Path.Combine(appRoot, "scripts", "main.djs")), "basePath source-file parent resolution");
             AssertEqual(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "deal", "core"),
                 resource.Normalize("~/deal/core"), "user-home-relative address");
+            AssertEqual(Path.Combine(processDirectory, "~someone", "deal", "core"),
+                resource.Normalize("~someone/deal/core"), "named tilde paths are not home-expanded");
             AssertEqual(Path.Combine(sourceDirectory, "folder with spaces", "資料.txt"),
                 resource.Normalize("./folder with spaces/資料.txt", sourceFile), "spaces and Unicode path");
             AssertEqual(Path.Combine(sourceDirectory, "lib", "file"),
