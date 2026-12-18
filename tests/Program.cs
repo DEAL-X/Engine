@@ -39,7 +39,10 @@ internal static class Program
                 resource.Normalize("./nested/../lib//file", sourceFile), "dot segments and repeated separators");
             AssertEqual(Path.Combine(processDirectory, "lib", "file"),
                 resource.Normalize("lib//./file"), "plain paths remain process-relative after normalization");
-            AssertEqual(Path.GetFullPath(sourceFile), resource.Normalize(new Uri(sourceFile).AbsoluteUri),
+            string sourceFileUri = new Uri(sourceFile).AbsoluteUri;
+            if (!resource.IsAbsolute(sourceFileUri))
+                throw new InvalidOperationException("An explicit file URI must be recognized as absolute.");
+            AssertEqual(Path.GetFullPath(sourceFile), resource.Normalize(sourceFileUri),
                 "explicit file URI remains an absolute local path");
             Directory.SetCurrentDirectory(appRoot);
             AssertEqual(Path.Combine(sourceDirectory, "lib", "file"),
