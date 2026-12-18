@@ -51,15 +51,14 @@ internal static class Program
                 resource.Normalize("./lib/file", sourceFile), "source-relative path is independent of working-directory changes");
             Directory.SetCurrentDirectory(processDirectory);
 
-            if (OperatingSystem.IsWindows())
-            {
-                const string drivePath = @"C:\Projects\DEAL";
-                const string uncPath = @"\\server\share\project";
-                if (!resource.IsAbsolute(drivePath) || !resource.IsAbsolute(uncPath))
-                    throw new InvalidOperationException("Windows drive and UNC paths must be recognized as absolute.");
-                AssertEqual(Path.GetFullPath(drivePath), resource.Normalize(drivePath), "Windows drive absolute path");
-                AssertEqual(Path.GetFullPath(uncPath), resource.Normalize(uncPath), "Windows UNC absolute path");
-            }
+            const string drivePath = @"C:\Projects\DEAL";
+            const string uncPath = @"\\server\share\project";
+            if (!resource.IsAbsolute(drivePath) || !resource.IsAbsolute(uncPath))
+                throw new InvalidOperationException("Windows drive and UNC paths must be recognized as absolute.");
+            AssertEqual(OperatingSystem.IsWindows() ? Path.GetFullPath(drivePath) : drivePath,
+                resource.Normalize(drivePath), "Windows drive absolute path is preserved");
+            AssertEqual(OperatingSystem.IsWindows() ? Path.GetFullPath(uncPath) : uncPath,
+                resource.Normalize(uncPath), "Windows UNC absolute path is preserved");
 
             Console.WriteLine("Resource path regression tests: PASS");
             return 0;
