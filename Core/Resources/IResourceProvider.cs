@@ -7,11 +7,30 @@ namespace MiMFa.Core.Resources
     {
         string DirectorySeparator { get; }
 
+        /// <summary>
+        /// Active source directory used as the deterministic fallback for dot-relative addresses
+        /// when no calling source file is supplied.
+        /// </summary>
         string CurrentDirectory { get; set; }
+
+        /// <summary>
+        /// Configured application root used for local addresses beginning with a single slash.
+        /// </summary>
         string ApplicationRootDirectory { get; set; }
         string TempDirectory { get; set; }
 
+        /// <summary>Determines whether an address is an absolute local filesystem address.</summary>
         bool IsAbsolute(string path);
+
+        /// <summary>
+        /// Resolves an address using the provider's canonical local or remote addressing rules.
+        /// </summary>
+        /// <param name="path">The address to resolve.</param>
+        /// <param name="basePath">
+        /// For local dot-relative addresses, the calling source-file path or source directory.
+        /// For URI-aware providers, an HTTP(S) base URL. Unprefixed local paths remain
+        /// process-working-directory-relative regardless of this value.
+        /// </param>
         string Normalize(string path, string basePath = null);
         string Combine(params string[] paths);
 
