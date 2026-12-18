@@ -38,7 +38,10 @@ namespace MiMFa.Core.Resources
         /// intentionally reserved for an application-root-relative address.
         /// </summary>
         public virtual bool IsAbsolute(string path) =>
-            !string.IsNullOrEmpty(path) && (IsDriveAbsolute(path) || IsUncAbsolute(path));
+            !string.IsNullOrEmpty(path) &&
+            (IsDriveAbsolute(path) || IsUncAbsolute(path) ||
+             (path.StartsWith("file:", StringComparison.OrdinalIgnoreCase) &&
+              Uri.TryCreate(path, UriKind.Absolute, out var fileUri) && fileUri.IsFile));
 
         /// <summary>
         /// Resolves local resource addresses using the DEAL path contract:
@@ -48,6 +51,12 @@ namespace MiMFa.Core.Resources
         public virtual string Normalize(string path, string basePath = null)
         {
             if (string.IsNullOrEmpty(path)) return path;
+
+            // File URIs are an explicit, unambiguous representation for absolute local
+            // paths (particularly POSIX paths, where a leading slash is reserved by DEAL).
+            if (path.StartsWith("file:", StringComparison.OrdinalIgnoreCase) &&
+                Uri.TryCreate(path, UriKind.Absolute, out var fileUri) && fileUri.IsFile)
+                return Path.GetFullPath(fileUri.LocalPath);
 
             var normalizedPath = path.Replace('/', Path.DirectorySeparatorChar)
                                      .Replace('\\', Path.DirectorySeparatorChar);
