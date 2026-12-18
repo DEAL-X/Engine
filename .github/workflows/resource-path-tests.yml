@@ -1,0 +1,30 @@
+name: Engine resource path tests
+
+on:
+  push:
+    branches: [development]
+    paths:
+      - "Core/Resources/**"
+      - "tests/**"
+      - "MiMFa DEAL - Engine.csproj"
+      - ".github/workflows/resource-path-tests.yml"
+  pull_request:
+    branches: [development]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  resource-path-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build Engine
+        run: dotnet build "MiMFa DEAL - Engine.csproj" --configuration Release
+      - name: Run resource path regression tests
+        run: dotnet run --project tests/ResourcePathRegressionTests.csproj --configuration Release
