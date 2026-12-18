@@ -5,6 +5,7 @@ on:
     branches: [development]
     paths:
       - "Core/Resources/**"
+      - "Engine/**"
       - "tests/**"
       - "MiMFa DEAL - Engine.csproj"
       - ".github/workflows/resource-path-tests.yml"
