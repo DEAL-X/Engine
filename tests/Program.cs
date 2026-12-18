@@ -31,6 +31,31 @@ internal static class Program
             AssertEqual(Path.Combine(sourceDirectory, "lib", "file"), resource.Normalize("./lib/file", sourceFile), "dot-relative to source file");
             AssertEqual(Path.Combine(appRoot, "scripts", "lib", "file"), resource.Normalize("../lib/file", sourceFile), "parent-relative to source file");
             AssertEqual(Path.Combine(appRoot, "scripts", "shared", "config.json"), resource.Normalize("./shared/config.json", Path.Combine(appRoot, "scripts", "main.djs")), "basePath source-file parent resolution");
+            AssertEqual(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "deal", "core"),
+                resource.Normalize("~/deal/core"), "user-home-relative address");
+            AssertEqual(Path.Combine(sourceDirectory, "folder with spaces", "資料.txt"),
+                resource.Normalize("./folder with spaces/資料.txt", sourceFile), "spaces and Unicode path");
+            AssertEqual(Path.Combine(sourceDirectory, "lib", "file"),
+                resource.Normalize("./nested/../lib//file", sourceFile), "dot segments and repeated separators");
+            AssertEqual(Path.Combine(processDirectory, "lib", "file"),
+                resource.Normalize("lib//./file"), "plain paths remain process-relative after normalization");
+            AssertEqual(Path.GetFullPath(sourceFile), resource.Normalize(new Uri(sourceFile).AbsoluteUri),
+                "absolute file URI remains a local absolute path");
+
+            Directory.SetCurrentDirectory(appRoot);
+            AssertEqual(Path.Combine(sourceDirectory, "lib", "file"),
+                resource.Normalize("./lib/file", sourceFile), "source-relative path is independent of working-directory changes");
+            Directory.SetCurrentDirectory(processDirectory);
+
+            if (OperatingSystem.IsWindows())
+            {
+                const string drivePath = @"C:\Projects\DEAL";
+                const string uncPath = @"\\server\share\project";
+                if (!resource.IsAbsolute(drivePath) || !resource.IsAbsolute(uncPath))
+                    throw new InvalidOperationException("Windows drive and UNC paths must be recognized as absolute.");
+                AssertEqual(Path.GetFullPath(drivePath), resource.Normalize(drivePath), "Windows drive absolute path");
+                AssertEqual(Path.GetFullPath(uncPath), resource.Normalize(uncPath), "Windows UNC absolute path");
+            }
 
             Console.WriteLine("Resource path regression tests: PASS");
             return 0;
