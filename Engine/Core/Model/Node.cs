@@ -26,6 +26,22 @@ namespace MiMFa.Engine.Model
         public int Location { get; set; } = -1;
 
         public int Count => children.Count(v => !v.IsEmpty());
+        public Node Top
+        {
+            get => Token.IsEmpty()? First ?? this : this;
+            set
+            {
+                Update(value);
+            }
+        }
+        public Node Down
+        {
+            get => Token.IsEmpty() ? Last?? this : this;
+            set
+            {
+                (Last ?? this).Update(value);
+            }
+        }
         public Node ForceFirst
         {
             get => First??new Node();
@@ -72,6 +88,7 @@ namespace MiMFa.Engine.Model
             return Update(Token, nodeType, children: children.Length > 0? children : null);
         }
         public Node Update(int location, NodeType? nodeType = null, AccessType? accessType = null, IEnumerable<Node> children = null, Node parent = null) => Update(Token, nodeType, accessType, location, children, parent);
+        public Node Update(Node node) => Update(node.Token, node.Type, node.AccessType, node.Location, node.Children);
         public Node Update(Token token, NodeType? type = null, AccessType? accessType = null, int? location = null, IEnumerable<Node> children = null, Node parent = null)
         {
             Token = token ?? Token;

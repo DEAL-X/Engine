@@ -6,7 +6,12 @@ namespace MiMFa.Engine.Walker
         int Length { get; }
         bool IsRunning { get; }
         bool IsEnded { get; }
+
+        T Before { get; }
         T Current { get; }
+        T Front { get; }
+        T After { get; }
+
         int Index { get; set; }
 
         T Walk();

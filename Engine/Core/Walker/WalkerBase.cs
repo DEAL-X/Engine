@@ -13,9 +13,22 @@ namespace MiMFa.Engine.Walker
         public int Index { get; set; }
         public int Length => Content.Length;
 
-        public T Before => Peek(-1);
-        public T Current => Peek(0);
-        public T After => Peek(1);
+        /// <summary>
+        /// The previous step
+        /// </summary>
+        public virtual T Before => Peek(-2);
+        /// <summary>
+        /// The step is currently on
+        /// </summary>
+        public virtual T Current => Peek(-1);
+        /// <summary>
+        /// The step is ready to go
+        /// </summary>
+        public virtual T Front => Peek(0);
+        /// <summary>
+        /// The next step
+        /// </summary>
+        public virtual T After => Peek(1);
 
         public bool IsRunning => Index >= 0 && Index < Content.Length;
         public bool IsEnded => Index >= Content.Length;
@@ -80,7 +93,7 @@ namespace MiMFa.Engine.Walker
             while (count > 0)
                 if (IsEnded || aggregator(Walk())) count--;
             while (count < 0)
-                if (--Index < 0 || aggregator(Current)) count++;
+                if (--Index < 0 || aggregator(Front)) count++;
             return this;
         }
 
@@ -180,7 +193,7 @@ namespace MiMFa.Engine.Walker
         {
             while (!IsEnded)
             {
-                var current = Current;
+                var current = Front;
                 if (current == null || !predicate(current)) break;
                 yield return Walk();
             }
@@ -190,7 +203,7 @@ namespace MiMFa.Engine.Walker
         {
             while (!IsEnded)
             {
-                var current = Current;
+                var current = Front;
                 if (current == null || predicate(current)) break;
                 yield return Walk();
             }

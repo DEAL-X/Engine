@@ -5,11 +5,28 @@ namespace MiMFa.Engine.Walker
 {
     public class NodeWalker : WalkerBase<Node>
     {
+        /// <summary>
+        /// The previous step
+        /// </summary>
+        public Node ProcedureBefore => PeekProcedure(-2);
+        /// <summary>
+        /// The step is currently on
+        /// </summary>
+        public Node ProcedureCurrent => PeekProcedure(-1);
+        /// <summary>
+        /// The step is ready to go
+        /// </summary>
+        public Node ProcedureFront => PeekProcedure(0);
+        /// <summary>
+        /// The next step
+        /// </summary>
+        public Node ProcedureAfter => PeekProcedure(1);
+
         public NodeWalker(Node[] nodes = null, string source = null) : base(nodes?? new Node[0], source) { }
 
         public bool Is(params NodeType[] nodeTypes)
         {
-            var current = Current;
+            var current = Front;
             if (current != null) return current.Is(nodeTypes);
             return false;
         }

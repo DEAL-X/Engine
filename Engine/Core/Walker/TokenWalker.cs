@@ -11,12 +11,12 @@ namespace MiMFa.Engine.Walker
 
         public bool Is(params TokenType[] tokenTypes)
         {
-            return Current != null && Current.Is(tokenTypes);
+            return Front != null && Front.Is(tokenTypes);
         }
 
         public bool IsMatch(params string[] values)
         {
-            return Current != null && Current.Is(values);
+            return Front != null && Front.Is(values);
         }
 
         public Token Peek(int offset = 0, params TokenType[] ofTypes)
