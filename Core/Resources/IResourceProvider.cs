@@ -16,7 +16,7 @@ namespace MiMFa.Core.Resources
         /// <summary>
         /// Configured application root used for local addresses beginning with a single slash.
         /// </summary>
-        string ApplicationRootDirectory { get; set; }
+        string ApplicationDirectory { get; set; }
         string TempDirectory { get; set; }
 
         /// <summary>Determines whether an address is an absolute local filesystem address.</summary>

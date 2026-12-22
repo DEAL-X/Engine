@@ -22,7 +22,7 @@ A single leading slash is intentionally context-sensitive. It means application-
 
 ## Local filesystem resolution
 
-1. **Application root:** `/deal/core` resolves beneath `ApplicationRootDirectory`, never from the operating-system volume root.
+1. **Application root:** `/deal/core` resolves beneath `ApplicationDirectory`, never from the operating-system volume root.
 2. **Process working directory:** `deal/core` resolves from `Directory.GetCurrentDirectory()`. It is not silently changed to the application root or source directory.
 3. **Source file:** `./modules/core` and `../shared/core` resolve from the directory containing the source file that requested the resource.
 4. **Home directory:** `~/Documents/project` resolves from the operating-system user profile. Arbitrary `~name` forms are not home expansion.
@@ -31,10 +31,10 @@ A single leading slash is intentionally context-sensitive. It means application-
 
 The Engine's `Normalize(address, basePath)` accepts an explicit source context. Pass the calling source-file path as `basePath`; a directory may be passed directly when it ends in a directory separator or is an existing directory. If no source-file context is supplied, dot-relative addresses use the provider's active `CurrentDirectory` as a deterministic fallback. Ordinary unprefixed addresses continue to use the process working directory.
 
-The host must configure `ApplicationRootDirectory` to the directory containing its application-level resources. For example:
+The host must configure `ApplicationDirectory` to the directory containing its application-level resources. For example:
 
 ```csharp
-engine.Resource.ApplicationRootDirectory = AppContext.BaseDirectory;
+engine.Resource.ApplicationDirectory = AppContext.BaseDirectory;
 ```
 
 The Engine updates `CurrentDirectory` while compiling or executing a sourced local file and restores the previous value afterward. DEAL-JS also passes the current source identity into nested local `USE` resolution so that each imported file resolves its own `./` and `../` dependencies.
