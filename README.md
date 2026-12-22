@@ -43,6 +43,19 @@ dotnet run --project tests/ResourcePathRegressionTests.csproj
 The tests cover application-root, process-working-directory, source-file-relative, parent-directory-relative, and explicit-base resolution.
 
 
+## Tree and walker navigation
+
+The current walker API distinguishes the element already passed from the element ready to be consumed:
+
+- `Before` is the element at `Index - 2`.
+- `Current` is the element at `Index - 1`.
+- `Front` is the element at `Index` and is the next element returned by `Walk()`.
+- `After` is the element at `Index + 1`.
+
+Use `Front` for look-ahead checks before consuming the next element. `TokenWalker.Is(...)`, `TokenWalker.IsMatch(...)`, and `NodeWalker.Is(...)` follow this convention. `NodeWalker` also exposes `ProcedureBefore`, `ProcedureCurrent`, `ProcedureFront`, and `ProcedureAfter` to navigate procedure nodes independently of other node types.
+
+`Node.Top` resolves to the first child when the node is an empty grouping node; otherwise it returns the node itself. `Node.Down` similarly resolves to the last child for an empty grouping node. Assigning either property updates the corresponding node, and `Node.Update(Node)` copies the source node's token, type, access type, location, and children.
+
 ## Cross-provider and remote URL resolution
 
 The Engine owns local filesystem semantics. DEAL-JS's `UniversalResourceProvider` applies the same local rules and resolves HTTP(S) references with .NET `Uri` semantics:
