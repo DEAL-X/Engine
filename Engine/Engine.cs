@@ -71,33 +71,6 @@ namespace MiMFa.Engine
 
         public virtual Output Compile(object value = null) => Compile(CreateInput(value));
         public virtual Output Compile(Input input) => Compile(input.Content, input.Source);
-        private string ResolveLocalSourcePath(string source)
-        {
-            if (string.IsNullOrWhiteSpace(source)) return null;
-
-            if (Uri.TryCreate(source, UriKind.Absolute, out var address))
-            {
-                if (address.IsFile) return Path.GetFullPath(address.LocalPath);
-                if (!string.IsNullOrEmpty(address.Scheme) && address.Scheme.Length > 1)
-                    return null;
-            }
-
-            // Input.Source is a source locator, not a user-facing address. On POSIX,
-            // preserve native absolute source paths here while Normalize("/x") remains
-            // application-root-relative for address arguments.
-            if (Path.IsPathRooted(source)) return Path.GetFullPath(source);
-            return Resource?.Normalize(source);
-        }
-
-        private void SetSourceDirectory(string source)
-        {
-            var localSource = ResolveLocalSourcePath(source);
-            if (string.IsNullOrWhiteSpace(localSource)) return;
-
-            var directory = Path.GetDirectoryName(localSource);
-            if (!string.IsNullOrWhiteSpace(directory))
-                Resource.CurrentDirectory = Path.GetFullPath(directory) + Path.DirectorySeparatorChar;
-        }
 
         public virtual Output Compile(string content, string source)
         {
@@ -105,7 +78,7 @@ namespace MiMFa.Engine
             bool hasSource = !string.IsNullOrWhiteSpace(source);
             bool isfirst = Input == null;
             Input = new Input(content, source);
-            if (hasSource) SetSourceDirectory(source);
+            if (hasSource) Resource?.ResolveCurrentDirectory(source);
 
             object data = Input.Content;
             Output = new Output(null, Input.Source);
@@ -164,7 +137,7 @@ namespace MiMFa.Engine
             bool isfirst = string.IsNullOrWhiteSpace(source);
             if (!isfirst)
             {
-                SetSourceDirectory(source);
+                Resource?.ResolveCurrentDirectory(source);
                 OnLogged("Source: " + source, LogStatus.Info);
             }
 
@@ -172,7 +145,7 @@ namespace MiMFa.Engine
             {
                 if (!isfirst && string.IsNullOrEmpty(content))
                 {
-                    var localSource = ResolveLocalSourcePath(source);
+                    var localSource = Resource?.ResolveLocalSource(source);
                     if (string.IsNullOrWhiteSpace(localSource))
                         throw new NotSupportedException("Executing a remote source address requires its content to be supplied.");
                     content = File.ReadAllText(localSource);

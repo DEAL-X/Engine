@@ -15,13 +15,13 @@ namespace MiMFa.Core.Resources
         /// <summary>The directory of the source file currently being compiled or executed.</summary>
         public string CurrentDirectory { get; set; }
         /// <summary>The stable application root used by addresses beginning with a single slash.</summary>
-        public string ApplicationRootDirectory
+        public string ApplicationDirectory
         {
-            get => applicationRootDirectory ?? CurrentDirectory;
-            set => applicationRootDirectory = EnsureTrailingSeparator(
+            get => applicationDirectory ?? CurrentDirectory;
+            set => applicationDirectory = EnsureTrailingSeparator(
                 string.IsNullOrWhiteSpace(value) ? Directory.GetCurrentDirectory() : value);
         }
-        private string applicationRootDirectory;
+        private string applicationDirectory;
         public string TempDirectory { get; set; }
 
         public ResourceBase(string currentDirectory = null)
@@ -29,7 +29,7 @@ namespace MiMFa.Core.Resources
             var initialDirectory = EnsureTrailingSeparator(
                 string.IsNullOrWhiteSpace(currentDirectory) ? Directory.GetCurrentDirectory() : currentDirectory);
             CurrentDirectory = initialDirectory;
-            applicationRootDirectory = initialDirectory;
+            applicationDirectory = initialDirectory;
             TempDirectory = Path.Combine(initialDirectory, "temporary") + Path.DirectorySeparatorChar;
         }
 
@@ -95,7 +95,7 @@ namespace MiMFa.Core.Resources
                     return Path.GetFullPath(normalizedPath);
 
                 var relative = normalizedPath.TrimStart(Path.DirectorySeparatorChar);
-                return Path.GetFullPath(Path.Combine(ApplicationRootDirectory, relative));
+                return Path.GetFullPath(Path.Combine(ApplicationDirectory, relative));
             }
 
             if (IsDotRelative(normalizedPath))
@@ -109,29 +109,17 @@ namespace MiMFa.Core.Resources
             return Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), normalizedPath));
         }
 
-        private bool IsKnownNativePath(string path)
+        public string ResolveCurrentDirectory(string source)
         {
-            return IsWithinDirectory(path, ApplicationRootDirectory) ||
-                   IsWithinDirectory(path, CurrentDirectory) ||
-                   IsWithinDirectory(path, Directory.GetCurrentDirectory());
-        }
+            var localSource = ResolveLocalSource(source);
+            if (string.IsNullOrWhiteSpace(localSource)) return CurrentDirectory;
 
-        private static bool IsWithinDirectory(string path, string directory)
-        {
-            if (string.IsNullOrWhiteSpace(directory)) return false;
-            var fullPath = Path.GetFullPath(path);
-            var fullDirectory = Path.GetFullPath(directory);
-            if (string.Equals(fullPath.TrimEnd(Path.DirectorySeparatorChar),
-                              fullDirectory.TrimEnd(Path.DirectorySeparatorChar),
-                              Path.DirectorySeparatorChar == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
-                return true;
-            if (!fullDirectory.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal))
-                fullDirectory += Path.DirectorySeparatorChar;
-            return fullPath.StartsWith(fullDirectory,
-                Path.DirectorySeparatorChar == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+            var directory = Path.GetDirectoryName(localSource);
+            if (!string.IsNullOrWhiteSpace(directory))
+                CurrentDirectory = Path.GetFullPath(directory) + Path.DirectorySeparatorChar;
+            return CurrentDirectory;
         }
-
-        private string ResolveBaseDirectory(string basePath)
+        public string ResolveBaseDirectory(string basePath)
         {
             if (string.IsNullOrWhiteSpace(basePath))
                 return EnsureTrailingSeparator(string.IsNullOrWhiteSpace(CurrentDirectory)
@@ -150,29 +138,55 @@ namespace MiMFa.Core.Resources
                 return EnsureTrailingSeparator(candidate);
 
             var parent = Path.GetDirectoryName(candidate);
-            return EnsureTrailingSeparator(string.IsNullOrEmpty(parent) ? ApplicationRootDirectory : parent);
+            return EnsureTrailingSeparator(string.IsNullOrEmpty(parent) ? ApplicationDirectory : parent);
         }
-
+        public string ResolveLocalSource(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return null;
+            if (Uri.TryCreate(path, UriKind.Absolute, out var address))
+            {
+                if (address.IsFile) return Path.GetFullPath(address.LocalPath);
+                if (!string.IsNullOrEmpty(address.Scheme) && address.Scheme.Length > 1)
+                    return null;
+            }
+            if (Path.IsPathRooted(path)) return Path.GetFullPath(path);
+            return Normalize(path);
+        }
+        private bool IsKnownNativePath(string path)
+        {
+            return IsWithinDirectory(path, ApplicationDirectory) ||
+                   IsWithinDirectory(path, CurrentDirectory) ||
+                   IsWithinDirectory(path, Directory.GetCurrentDirectory());
+        }
+        private static bool IsWithinDirectory(string path, string directory)
+        {
+            if (string.IsNullOrWhiteSpace(directory)) return false;
+            var fullPath = Path.GetFullPath(path);
+            var fullDirectory = Path.GetFullPath(directory);
+            if (string.Equals(fullPath.TrimEnd(Path.DirectorySeparatorChar),
+                              fullDirectory.TrimEnd(Path.DirectorySeparatorChar),
+                              Path.DirectorySeparatorChar == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+                return true;
+            if (!fullDirectory.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal))
+                fullDirectory += Path.DirectorySeparatorChar;
+            return fullPath.StartsWith(fullDirectory,
+                Path.DirectorySeparatorChar == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+        }
         private static bool IsDriveAbsolute(string path) =>
             path.Length >= 3 && char.IsLetter(path[0]) && path[1] == ':' &&
             (path[2] == '/' || path[2] == '\\');
-
         private static bool IsUncAbsolute(string path) =>
             path.Length >= 3 &&
             (path[0] == '/' || path[0] == '\\') &&
             (path[1] == '/' || path[1] == '\\');
-
         private static bool IsWindowsUncAbsolute(string path) =>
             path.Length >= 3 && path[0] == '\\' && path[1] == '\\';
-
         private static bool IsHomeRelative(string path) =>
             path == "~" || path.StartsWith("~/", StringComparison.Ordinal) ||
             path.StartsWith("~\\", StringComparison.Ordinal);
-
         private static bool IsApplicationRootRelative(string path) =>
             path.Length > 0 && (path[0] == '/' || path[0] == '\\') &&
             (path.Length == 1 || (path[1] != '/' && path[1] != '\\'));
-
         private static bool IsDotRelative(string path) =>
             path == "." || path == ".." ||
             path.StartsWith("./", StringComparison.Ordinal) ||

@@ -8,7 +8,7 @@ The shared .NET resource layer used by DEAL and DEAL-JS. It provides local resou
 
 | Address | Resolution |
 |---|---|
-| `/lib/file` | Relative to `ApplicationRootDirectory` |
+| `/lib/file` | Relative to `ApplicationDirectory` |
 | `lib/file` | Relative to the process working directory (`Directory.GetCurrentDirectory()`) |
 | `./lib/file` | Relative to the directory of the source file supplied as `basePath`; otherwise the active `CurrentDirectory` |
 | `../lib/file` | Parent of that source-file directory; otherwise relative to the active `CurrentDirectory` |
@@ -20,17 +20,17 @@ A `basePath` passed to `Normalize` is the explicit resolution context: supply th
 
 A single leading slash is deliberately an application-root marker, not an operating-system volume-root marker. On POSIX systems, use a `file:///...` URI when an absolute filesystem path must be distinguished from an application-root address. Drive-qualified paths and UNC paths keep their normal meanings.
 
-`CurrentDirectory` is the active source-directory context. Hosts may set `ApplicationRootDirectory` once to the project/application root; the Engine updates `CurrentDirectory` temporarily while compiling or executing a source file and restores it afterwards.
+`CurrentDirectory` is the active source-directory context. Hosts may set `ApplicationDirectory` once to the project/application root; the Engine updates `CurrentDirectory` temporarily while compiling or executing a source file and restores it afterwards.
 
 ## Host configuration
 
-`ApplicationRootDirectory` should be set to the directory that contains the application's root resources:
+`ApplicationDirectory` should be set to the directory that contains the application's root resources:
 
 ```csharp
-engine.Resource.ApplicationRootDirectory = @"D:\Projects\MyApp";
+engine.Resource.ApplicationDirectory = @"D:\Projects\MyApp";
 ```
 
-Plain paths such as `lib/file` intentionally use the process working directory, not `ApplicationRootDirectory`. Source-relative addresses should be used for files beside or near the currently executing script.
+Plain paths such as `lib/file` intentionally use the process working directory, not `ApplicationDirectory`. Source-relative addresses should be used for files beside or near the currently executing script.
 
 ## Regression tests
 
@@ -42,6 +42,19 @@ dotnet run --project tests/ResourcePathRegressionTests.csproj
 
 The tests cover application-root, process-working-directory, source-file-relative, parent-directory-relative, and explicit-base resolution.
 
+
+## Tree and walker navigation
+
+The current walker API distinguishes the element already passed from the element ready to be consumed:
+
+- `Before` is the element at `Index - 2`.
+- `Current` is the element at `Index - 1`.
+- `Front` is the element at `Index` and is the next element returned by `Walk()`.
+- `After` is the element at `Index + 1`.
+
+Use `Front` for look-ahead checks before consuming the next element. `TokenWalker.Is(...)`, `TokenWalker.IsMatch(...)`, and `NodeWalker.Is(...)` follow this convention. `NodeWalker` also exposes `ProcedureBefore`, `ProcedureCurrent`, `ProcedureFront`, and `ProcedureAfter` to navigate procedure nodes independently of other node types.
+
+`Node.Top` resolves to the first child when the node is an empty grouping node; otherwise it returns the node itself. `Node.Down` similarly resolves to the last child for an empty grouping node. Assigning either property updates the corresponding node, and `Node.Update(Node)` copies the source node's token, type, access type, location, and children.
 
 ## Cross-provider and remote URL resolution
 
