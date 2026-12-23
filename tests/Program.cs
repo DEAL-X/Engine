@@ -20,7 +20,7 @@ internal static class Program
 
             var resource = new ResourceProvider
             {
-                ApplicationRootDirectory = appRoot,
+                ApplicationDirectory = appRoot,
                 CurrentDirectory = sourceDirectory + Path.DirectorySeparatorChar
             };
 
