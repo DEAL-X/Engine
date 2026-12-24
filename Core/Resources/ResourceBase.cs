@@ -205,7 +205,7 @@ namespace MiMFa.Core.Resources
 
         public string Combine(params string[] paths) => Path.Combine(paths ?? Array.Empty<string>());
 
-        public virtual string ParentDirectory(string path) => Path.GetDirectoryName(Normalize(path));
+        public virtual string ParentDirectory(string path) => Path.GetDirectoryName(Normalize(path))+ Path.DirectorySeparatorChar;
         public virtual string DirectoryName(string path) => Path.GetDirectoryName(Normalize(path)).Split(Path.DirectorySeparatorChar).Last();
         public virtual string FileName(string path) => Path.GetFileName(Normalize(path));
         public virtual string Extension(string path) => Path.GetExtension(Normalize(path));

@@ -60,11 +60,18 @@ namespace MiMFa.Engine.Model
                 else Add(value);
             }
         }
+
         public Node First => children.Count > 0 ? children.FirstOrDefault(v => !v.IsEmpty()) : null;
         public Node Last => children.Count > 0 ? children.LastOrDefault(v=>!v.IsEmpty()) : null;
 
+        public Node FirstProcedure => children.Count > 0 ? children.FirstOrDefault(v => v.IsProcedure()) : null;
+        public Node LastProcedure => children.Count > 0 ? children.LastOrDefault(v => v.IsProcedure()) : null;
+
         public Node FirstLeaf => First != null ? First.FirstLeaf : this;
         public Node LastLeaf => Last != null ? Last.LastLeaf : this;
+
+        public Node FirstProcedureLeaf => FirstProcedure != null ? FirstProcedure.FirstProcedureLeaf : this;
+        public Node LastProcedureLeaf => LastProcedure != null ? LastProcedure.LastProcedureLeaf : this;
 
         public Node(params Node[] children) : this(null, null, null, null, children) { }
         public Node(Token token = null, NodeType? type = null, int? location = null, params Node[] children) : this(token, type, null, location, children) { }
@@ -132,7 +139,7 @@ namespace MiMFa.Engine.Model
         }
 
         public bool IsEmpty() => Is(NodeType.None, NodeType.Unknown) && Token.Is(TokenType.None, TokenType.Unknown) && Count <= 0 && string.IsNullOrEmpty(Token.Value);
-        public bool IsProcedure() => Token.IsProcedure();// !IsEmpty();
+        public bool IsProcedure() => Token.IsProcedure() || Children.Any(n=>n.IsProcedure());// !IsEmpty();
 
         public Node Add(Node node)
         {
