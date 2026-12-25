@@ -7,11 +7,12 @@ namespace MiMFa.Core.Resources
     {
         string DirectorySeparator { get; }
 
+        string CurrentPath { get; set; }
         /// <summary>
         /// Active source directory used as the deterministic fallback for dot-relative addresses
         /// when no calling source file is supplied.
         /// </summary>
-        string CurrentDirectory { get; set; }
+        string CurrentDirectory { get;}
 
         /// <summary>
         /// Configured application root used for local addresses beginning with a single slash.

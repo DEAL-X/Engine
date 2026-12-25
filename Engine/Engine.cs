@@ -74,11 +74,11 @@ namespace MiMFa.Engine
 
         public virtual Output Compile(string content, string source)
         {
-            string previousDirectory = Resource.CurrentDirectory;
+            string previousPath = Resource.CurrentPath;
             bool hasSource = !string.IsNullOrWhiteSpace(source);
             bool isfirst = Input == null;
-            Input = new Input(content, source);
-            if (hasSource) Resource?.ResolveCurrentDirectory(source);
+            if (hasSource) Resource.CurrentPath = source;
+            Input = new Input(content, Resource.CurrentPath);
 
             object data = Input.Content;
             Output = new Output(null, Input.Source);
@@ -112,7 +112,7 @@ namespace MiMFa.Engine
             }
             finally
             {
-                if (hasSource) Resource.CurrentDirectory = previousDirectory;
+                if (hasSource) Resource.CurrentPath = previousPath;
                 if (isfirst) OnLogged("Compiling is Ended", LogStatus.Subject);
             }
         }
@@ -133,22 +133,18 @@ namespace MiMFa.Engine
         }
         public virtual object Execute(string content, string source)
         {
-            string previousDirectory = Resource.CurrentDirectory;
+            string previousPath = Resource.CurrentPath;
             bool isfirst = string.IsNullOrWhiteSpace(source);
             if (!isfirst)
-            {
-                Resource?.ResolveCurrentDirectory(source);
                 OnLogged("Source: " + source, LogStatus.Info);
-            }
 
             try
             {
                 if (!isfirst && string.IsNullOrEmpty(content))
                 {
-                    var localSource = Resource?.ResolveLocalSource(source);
-                    if (string.IsNullOrWhiteSpace(localSource))
+                    if (string.IsNullOrWhiteSpace(Resource.CurrentPath = source))
                         throw new NotSupportedException("Executing a remote source address requires its content to be supplied.");
-                    content = File.ReadAllText(localSource);
+                    content = File.ReadAllText(Resource.CurrentPath);
                 }
 
                 var result = ExecuteStage.Transform(content, this);
@@ -167,7 +163,7 @@ namespace MiMFa.Engine
             }
             finally
             {
-                if (!isfirst) Resource.CurrentDirectory = previousDirectory;
+                if (!isfirst) Resource.CurrentPath = previousPath;
                 if (isfirst) OnLogged("Executing is Ended", LogStatus.Subject);
             }
         }

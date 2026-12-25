@@ -12,8 +12,32 @@ namespace MiMFa.Core.Resources
         public string DefaultExtension { get; set; } = ".deal";
         public string DefaultFullName => DefaultName + DefaultExtension;
         public string DirectorySeparator => Path.DirectorySeparatorChar+"";
+        public string CurrentPath
+        {
+            get => currentPath; 
+            set
+            {
+                if (string.IsNullOrWhiteSpace(value)) currentPath = null;
+                else if (Uri.TryCreate(value, UriKind.Absolute, out var address))
+                {
+                    if (address.IsFile) currentPath = Path.GetFullPath(address.LocalPath);
+                    else if (!string.IsNullOrEmpty(address.Scheme) && address.Scheme.Length > 1)
+                        currentPath = null;
+                }
+                else if (Path.IsPathRooted(value)) currentPath = Path.GetFullPath(value);
+                else currentPath = Normalize(value);
+            }
+        }
+        public string currentPath;
         /// <summary>The directory of the source file currently being compiled or executed.</summary>
-        public string CurrentDirectory { get; set; }
+        public string CurrentDirectory { get
+            {
+                if (string.IsNullOrWhiteSpace(currentPath)) return null;
+                var directory = Path.GetDirectoryName(currentPath);
+                if (!string.IsNullOrWhiteSpace(directory)) return Path.GetFullPath(directory) + Path.DirectorySeparatorChar;
+                return null;
+            }
+        }
         /// <summary>The stable application root used by addresses beginning with a single slash.</summary>
         public string ApplicationDirectory
         {
@@ -24,11 +48,10 @@ namespace MiMFa.Core.Resources
         private string applicationDirectory;
         public string TempDirectory { get; set; }
 
-        public ResourceBase(string currentDirectory = null)
+        public ResourceBase(string initialDirectory = null)
         {
-            var initialDirectory = EnsureTrailingSeparator(
-                string.IsNullOrWhiteSpace(currentDirectory) ? Directory.GetCurrentDirectory() : currentDirectory);
-            CurrentDirectory = initialDirectory;
+            initialDirectory = EnsureTrailingSeparator(
+                string.IsNullOrWhiteSpace(initialDirectory) ? Directory.GetCurrentDirectory() : initialDirectory);
             applicationDirectory = initialDirectory;
             TempDirectory = Path.Combine(initialDirectory, "temporary") + Path.DirectorySeparatorChar;
         }
@@ -101,6 +124,8 @@ namespace MiMFa.Core.Resources
             if (IsDotRelative(normalizedPath))
             {
                 var directory = ResolveBaseDirectory(basePath);
+                if(normalizedPath == ".")
+                    return Path.GetFullPath(Path.Combine(directory, CurrentPath != null?FileName(CurrentPath): DefaultName));
                 return Path.GetFullPath(Path.Combine(directory, normalizedPath));
             }
 
@@ -109,16 +134,6 @@ namespace MiMFa.Core.Resources
             return Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), normalizedPath));
         }
 
-        public string ResolveCurrentDirectory(string source)
-        {
-            var localSource = ResolveLocalSource(source);
-            if (string.IsNullOrWhiteSpace(localSource)) return CurrentDirectory;
-
-            var directory = Path.GetDirectoryName(localSource);
-            if (!string.IsNullOrWhiteSpace(directory))
-                CurrentDirectory = Path.GetFullPath(directory) + Path.DirectorySeparatorChar;
-            return CurrentDirectory;
-        }
         public string ResolveBaseDirectory(string basePath)
         {
             if (string.IsNullOrWhiteSpace(basePath))
@@ -140,18 +155,7 @@ namespace MiMFa.Core.Resources
             var parent = Path.GetDirectoryName(candidate);
             return EnsureTrailingSeparator(string.IsNullOrEmpty(parent) ? ApplicationDirectory : parent);
         }
-        public string ResolveLocalSource(string path)
-        {
-            if (string.IsNullOrWhiteSpace(path)) return null;
-            if (Uri.TryCreate(path, UriKind.Absolute, out var address))
-            {
-                if (address.IsFile) return Path.GetFullPath(address.LocalPath);
-                if (!string.IsNullOrEmpty(address.Scheme) && address.Scheme.Length > 1)
-                    return null;
-            }
-            if (Path.IsPathRooted(path)) return Path.GetFullPath(path);
-            return Normalize(path);
-        }
+
         private bool IsKnownNativePath(string path)
         {
             return IsWithinDirectory(path, ApplicationDirectory) ||
