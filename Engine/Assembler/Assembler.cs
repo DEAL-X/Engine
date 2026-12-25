@@ -11,7 +11,7 @@ namespace MiMFa.Engine.Assembler
         public override object Transform(object input, MiMFa.Engine.Engine compiler)
         {
             var walker = new NodeWalker((Node[])input, compiler?.Input?.Source);
-            return new MiMFa.Engine.Model.Program(compiler?.Input?.Source, Assemble(walker, compiler).ToArray());
+            return new Program(compiler?.Input?.Source, Assemble(walker, compiler).ToArray());
         }
 
         public virtual IEnumerable<Node> Assemble(NodeWalker walker, MiMFa.Engine.Engine compiler = null)
