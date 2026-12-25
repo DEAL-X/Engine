@@ -67,3 +67,7 @@ The Engine owns local filesystem semantics. DEAL-JS's `UniversalResourceProvider
 - A plain path such as `deal/core` remains local and process-working-directory-relative, even when a remote source is active.
 
 The local and remote meanings of a leading slash are therefore selected by the base context: application root for local resources, remote origin root for a remote URL base. See [Resource Address Resolution](docs/RESOURCE-ADDRESS-RESOLUTION.md) for the full contract, examples, migration guidance, and test matrix.
+
+## DEAL.JS language integration
+
+Engine supplies the shared resource-address and source-navigation foundation used by DEAL.JS. The language-level syntax that consumes this contract—including `USE`/`REUSE`, application-root and source-relative paths, `BY` invocation aliases, collection instructions, browser APIs, and Fetch—is documented in the [DEAL.JS language reference](https://github.com/DEAL-X/DEAL-JS/blob/development/README.md) and [quick-start guide](https://github.com/DEAL-X/DEAL-JS/blob/development/SAMPLE.md).
