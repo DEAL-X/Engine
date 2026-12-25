@@ -12,8 +12,7 @@ namespace MiMFa.Core.Resources
 
         public override IResourceEntry Entity(string path)
         {
-            path = Normalize(path);
-            return new ResourceEntry(path);
+            return new ResourceEntry(Normalize(path));
         }
 
         public override bool Exists(string path) =>

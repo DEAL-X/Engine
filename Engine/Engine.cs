@@ -74,10 +74,9 @@ namespace MiMFa.Engine
 
         public virtual Output Compile(string content, string source)
         {
-            string previousPath = Resource.CurrentPath;
             bool hasSource = !string.IsNullOrWhiteSpace(source);
             bool isfirst = Input == null;
-            if (hasSource) Resource.CurrentPath = source;
+            if (hasSource) Resource.PushPath(source);
             Input = new Input(content, Resource.CurrentPath);
 
             object data = Input.Content;
@@ -112,7 +111,7 @@ namespace MiMFa.Engine
             }
             finally
             {
-                if (hasSource) Resource.CurrentPath = previousPath;
+                if (hasSource) Resource.PopPath();
                 if (isfirst) OnLogged("Compiling is Ended", LogStatus.Subject);
             }
         }
@@ -133,16 +132,17 @@ namespace MiMFa.Engine
         }
         public virtual object Execute(string content, string source)
         {
-            string previousPath = Resource.CurrentPath;
             bool isfirst = string.IsNullOrWhiteSpace(source);
             if (!isfirst)
+            {
                 OnLogged("Source: " + source, LogStatus.Info);
-
+                source = Resource.PushPath(source);
+            }
             try
             {
                 if (!isfirst && string.IsNullOrEmpty(content))
                 {
-                    if (string.IsNullOrWhiteSpace(Resource.CurrentPath = source))
+                    if (string.IsNullOrWhiteSpace(source))
                         throw new NotSupportedException("Executing a remote source address requires its content to be supplied.");
                     content = File.ReadAllText(Resource.CurrentPath);
                 }
@@ -163,7 +163,7 @@ namespace MiMFa.Engine
             }
             finally
             {
-                if (!isfirst) Resource.CurrentPath = previousPath;
+                if (!isfirst) Resource.PopPath();
                 if (isfirst) OnLogged("Executing is Ended", LogStatus.Subject);
             }
         }

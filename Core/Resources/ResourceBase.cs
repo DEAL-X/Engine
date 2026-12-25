@@ -12,28 +12,34 @@ namespace MiMFa.Core.Resources
         public string DefaultExtension { get; set; } = ".deal";
         public string DefaultFullName => DefaultName + DefaultExtension;
         public string DirectorySeparator => Path.DirectorySeparatorChar+"";
-        public string CurrentPath
+
+        public Stack<string> PathStack = new Stack<string>();
+        public string PushPath(string path)
         {
-            get => currentPath; 
-            set
+            if (string.IsNullOrWhiteSpace(path)) path = null;
+            else if (Uri.TryCreate(path, UriKind.Absolute, out var address))
             {
-                if (string.IsNullOrWhiteSpace(value)) currentPath = null;
-                else if (Uri.TryCreate(value, UriKind.Absolute, out var address))
-                {
-                    if (address.IsFile) currentPath = Path.GetFullPath(address.LocalPath);
-                    else if (!string.IsNullOrEmpty(address.Scheme) && address.Scheme.Length > 1)
-                        currentPath = null;
-                }
-                else if (Path.IsPathRooted(value)) currentPath = Path.GetFullPath(value);
-                else currentPath = Normalize(value);
+                if (address.IsFile) path = Path.GetFullPath(address.LocalPath);
+                else if (!string.IsNullOrEmpty(address.Scheme) && address.Scheme.Length > 1)
+                    path = null;
             }
+            else if (Path.IsPathRooted(path)) path = Path.GetFullPath(path);
+            else path = Normalize(path);
+            PathStack.Push(path);
+            return path;
         }
-        public string currentPath;
+        public string PopPath()
+        {
+            return PathStack.Pop();
+        }
+
+        public string CurrentPath => PathStack.FirstOrDefault();
         /// <summary>The directory of the source file currently being compiled or executed.</summary>
-        public string CurrentDirectory { get
+        public string CurrentDirectory { 
+            get
             {
-                if (string.IsNullOrWhiteSpace(currentPath)) return null;
-                var directory = Path.GetDirectoryName(currentPath);
+                if (string.IsNullOrWhiteSpace(CurrentPath)) return null;
+                var directory = Path.GetDirectoryName(CurrentPath);
                 if (!string.IsNullOrWhiteSpace(directory)) return Path.GetFullPath(directory) + Path.DirectorySeparatorChar;
                 return null;
             }
