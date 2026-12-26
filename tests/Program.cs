@@ -20,9 +20,10 @@ internal static class Program
 
             var resource = new ResourceProvider
             {
-                ApplicationDirectory = appRoot,
-                CurrentDirectory = sourceDirectory + Path.DirectorySeparatorChar
+                ApplicationDirectory = appRoot
             };
+            // CurrentDirectory is derived from the active source path; it is intentionally read-only.
+            resource.PushPath(sourceFile);
 
             AssertEqual(Path.Combine(appRoot, "lib", "file"), resource.Normalize("/lib/file"), "single-slash application-root-relative");
             AssertEqual(Path.Combine(processDirectory, "lib", "file"), resource.Normalize("lib/file"), "plain process-working-directory-relative");
