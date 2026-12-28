@@ -68,6 +68,20 @@ The Engine owns local filesystem semantics. DEAL-JS's `UniversalResourceProvider
 
 The local and remote meanings of a leading slash are therefore selected by the base context: application root for local resources, remote origin root for a remote URL base. See [Resource Address Resolution](docs/RESOURCE-ADDRESS-RESOLUTION.md) for the full contract, examples, migration guidance, and test matrix.
 
+## Current DEAL command visibility and module imports
+
+Module imports use the shared resource-address contract. Use `/module/path` for resources under the configured application root, `./module/path` or `../module/path` for dependencies relative to the importing source file, and an unprefixed path only when the process working directory is the intended base. Absolute drive/UNC paths, explicit `file:///...` URIs, and absolute HTTP(S) URLs retain their respective meanings. A leading slash is application-root-relative for local resources and origin-root-relative when resolving against an HTTP(S) source. `Reuse` forces a registered dependency to be processed again; it does not itself guarantee a fresh remote download.
+
+```deal
+Use /deal/core;
+Use ./helpers/normalization;
+Use ../shared/contracts;
+Use https://example.org/modules/catalog.djs;
+Reuse ./helpers/normalization;
+```
+
+Named DEAL action, function, and definition commands are attached to the global object by default while retaining their local binding. Prefix a command declaration with `Private` to keep it local, or with `Public` to explicitly request global attachment. The global reference is the `globalThis` object supplied to the DEAL.JS compilation wrapper. See the [DEAL.JS command-visibility and module-addressing reference](https://github.com/DEAL-X/DEAL-JS/blob/development/README.md) for examples and compiler behavior.
+
 ## DEAL.JS language integration
 
 Engine supplies the shared resource-address and source-navigation foundation used by DEAL.JS. The language-level syntax that consumes this contract—including `USE`/`REUSE`, application-root and source-relative paths, `BY` invocation aliases, collection instructions, browser APIs, and Fetch—is documented in the [DEAL.JS language reference](https://github.com/DEAL-X/DEAL-JS/blob/development/README.md) and [quick-start guide](https://github.com/DEAL-X/DEAL-JS/blob/development/SAMPLE.md).
