@@ -71,7 +71,6 @@ namespace MiMFa.Engine
 
         public virtual Output Compile(object value = null) => Compile(CreateInput(value));
         public virtual Output Compile(Input input) => Compile(input.Content, input.Source);
-
         public virtual Output Compile(string content, string source)
         {
             bool hasSource = !string.IsNullOrWhiteSpace(source);

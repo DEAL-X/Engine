@@ -8,9 +8,6 @@ namespace MiMFa.Core.Resources
 {
     public abstract class ResourceBase : IResourceProvider
     {
-        public string DefaultName { get; set; } = ".";
-        public string DefaultExtension { get; set; } = ".deal";
-        public string DefaultFullName => DefaultName + DefaultExtension;
         public string DirectorySeparator => Path.DirectorySeparatorChar+"";
 
         public Stack<string> PathStack = new Stack<string>();
@@ -131,7 +128,7 @@ namespace MiMFa.Core.Resources
             {
                 var directory = ResolveBaseDirectory(basePath);
                 if(normalizedPath == ".")
-                    return Path.GetFullPath(Path.Combine(directory, CurrentPath != null?FileName(CurrentPath): DefaultName));
+                    return Path.GetFullPath(Path.Combine(directory, CurrentPath != null?FileName(CurrentPath): "."));
                 return Path.GetFullPath(Path.Combine(directory, normalizedPath));
             }
 
