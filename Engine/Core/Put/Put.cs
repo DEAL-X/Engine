@@ -2,7 +2,7 @@ using System;
 
 namespace MiMFa.Engine.Put
 {
-    public abstract class Put
+    public class Put
     {
         public string Content { 
             get

@@ -19,6 +19,8 @@ namespace MiMFa.Engine.Core
         public LogStatus? Status { get; }
         public DateTime Time { get; }
         public string Log { get; }
+        public static bool ShowStatus  { get; set; } = false;
+        public static string TimeFormat { get; set; } = "yyyy/MM/dd HH:mm:ss";
 
         public LogEventArgs(string log = "", LogStatus? status = LogStatus.Info, DateTime? time = null)
         {
@@ -45,13 +47,13 @@ namespace MiMFa.Engine.Core
                     case LogStatus.Error:
                     case LogStatus.Warning:
                     case LogStatus.Success:
-                        return string.Join("\t", Time.ToString("yyyy/MM/dd HH:mm:ss"), (Status + ": ").ToUpper() + Log);
+                        return string.Join("\t", Time.ToString(TimeFormat), (ShowStatus?(Status + ": ").ToUpper():"") + Log);
                     case LogStatus.Subject:
-                        return string.Join("\t", Time.ToString("yyyy/MM/dd HH:mm:ss"), (Log+"").ToUpper());
+                        return string.Join("\t", Time.ToString(TimeFormat), (Log+"").ToUpper());
                     default:
-                        return string.Join("\t", Time.ToString("yyyy/MM/dd HH:mm:ss"), Log);
+                        return string.Join("\t", Time.ToString(TimeFormat), Log);
                 }
-            else return string.Join("\t", Time.ToString("yyyy/MM/dd HH:mm:ss"), Log);
+            else return string.Join("\t", Time.ToString(TimeFormat), Log);
         }
     }
 
